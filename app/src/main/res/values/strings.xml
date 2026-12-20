@@ -15,7 +15,7 @@
     <string name="issuer_label">发卡方</string>
     <string name="site_label">使用地点</string>
     <string name="site_name">办公区入口</string>
-    <string name="go_back">‹ 返回</string>
+    <string name="go_back">返回</string>
     <string name="stop_pass">停用凭证</string>
     <string name="cancel">取消</string>
     <string name="try_tap">模拟刷卡</string>
@@ -47,7 +47,7 @@
     <string name="add_pass_compact">＋ 添加</string>
     <string name="other_passes">其他凭证</string>
     <string name="empty_wallet">钱包里还没有凭证</string>
-    <string name="empty_wallet_hint">添加一张凭证，随时查看和管理。</string>
+    <string name="empty_wallet_hint">你的门禁、停车和其他通行凭证会显示在这里。</string>
     <string name="view_pass">查看详情</string>
     <string name="pass_detail">凭证详情</string>
     <string name="catalog_hint">选择发卡方提供的演示凭证。</string>
@@ -57,8 +57,9 @@
     <string name="already_added">已添加</string>
     <string name="added_to_wallet">已添加「%1$s」</string>
     <string name="delete_pass">删除凭证</string>
+    <string name="delete_title">删除凭证？</string>
     <string name="confirm_delete">确认删除</string>
-    <string name="delete_description">将「%1$s」从此设备的钱包移除。</string>
+    <string name="delete_description">这张凭证将从此设备的钱包中移除。</string>
     <string name="disable_description">停用「%1$s」后，模拟刷卡会被拒绝。你可以在凭证详情中重新开通。</string>
     <string name="removed_from_wallet">已删除「%1$s」</string>
     <string name="undo">撤销</string>

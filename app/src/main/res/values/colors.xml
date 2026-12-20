@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wallet_paper">#F6F5EF</color>
+    <color name="wallet_surface">#FFFEFA</color>
+    <color name="wallet_ink">#202F29</color>
+    <color name="wallet_muted">#56635B</color>
+    <color name="wallet_brand">#244838</color>
+    <color name="wallet_quiet">#E8EDE4</color>
+</resources>

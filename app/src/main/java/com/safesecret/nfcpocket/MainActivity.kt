@@ -20,6 +20,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -28,7 +29,7 @@ import kotlin.math.roundToInt
 
 private enum class Page { WALLET, CATALOG, REVIEW, DETAIL, READER, LICENSES }
 private enum class Confirmation { DISABLE, DELETE }
-private enum class ButtonStyle { PRIMARY, QUIET, DANGER }
+private enum class ButtonStyle { PRIMARY, QUIET, DANGER, OUTLINE }
 
 private data class Notice(
     val message: String,
@@ -48,16 +49,17 @@ class MainActivity : Activity() {
     private var confirmationDialog: Dialog? = null
     private lateinit var scroll: ScrollView
 
-    private val ink = 0xFF23223A.toInt()
-    private val muted = 0xFF5F6074.toInt()
-    private val paper = 0xFFF6F5FA.toInt()
-    private val line = 0xFFE3E0ED.toInt()
-    private val brand = 0xFF4D3BC0.toInt()
-    private val quiet = 0xFFECE8FC.toInt()
-    private val danger = 0xFFA52E42.toInt()
-    private val dangerTint = 0xFFFBE9ED.toInt()
-    private val success = 0xFF1D634F.toInt()
-    private val successTint = 0xFFDDF4E9.toInt()
+    private val ink get() = getColor(R.color.wallet_ink)
+    private val muted get() = getColor(R.color.wallet_muted)
+    private val paper get() = getColor(R.color.wallet_paper)
+    private val brand get() = getColor(R.color.wallet_brand)
+    private val surface get() = getColor(R.color.wallet_surface)
+    private val quiet get() = getColor(R.color.wallet_quiet)
+    private val line = 0xFFE4E3DA.toInt()
+    private val danger = 0xFF922E38.toInt()
+    private val dangerTint = 0xFFF7E9E8.toInt()
+    private val success = 0xFF28513D.toInt()
+    private val successTint = 0xFFE2EDDE.toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -120,6 +122,13 @@ class MainActivity : Activity() {
         selection = type
         tapped = false
         render()
+        if (target != Page.WALLET && animationsEnabled()) {
+            scroll.getChildAt(0).apply {
+                alpha = 0.9f
+                translationY = dp(5).toFloat()
+                animate().alpha(1f).translationY(0f).setDuration(190).start()
+            }
+        }
     }
 
     private fun selectedPass() = store.cards.firstOrNull { it.type == selection }
@@ -139,7 +148,7 @@ class MainActivity : Activity() {
 
         val shell = column().apply { setBackgroundColor(paper) }
         val body = column().apply {
-            setPadding(dp(22), dp(10), dp(22), dp(28))
+            setPadding(dp(22), dp(16), dp(22), dp(28))
             when (page) {
                 Page.WALLET -> wallet()
                 Page.CATALOG -> catalog()
@@ -157,8 +166,10 @@ class MainActivity : Activity() {
         shell.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         if (page == Page.REVIEW) {
             val type = checkNotNull(selection)
+            shell.divider()
             shell.append(column().apply {
-                setPadding(dp(22), dp(8), dp(22), dp(14))
+                setBackgroundColor(surface)
+                setPadding(dp(22), dp(12), dp(22), dp(16))
                 append(button(R.string.confirm_add) {
                     store.add(type)
                     showNotice(getString(R.string.added_to_wallet, getString(type.nameRes)))
@@ -178,22 +189,22 @@ class MainActivity : Activity() {
         append(row().apply {
             gravity = Gravity.CENTER_VERTICAL
             weight(column().apply {
-                append(heading(R.string.wallet_title, 33))
+                append(heading(R.string.wallet_title, 36))
                 if (cards.isNotEmpty()) {
                     append(text(resources.getQuantityString(R.plurals.wallet_count, cards.size, cards.size),
-                        13, muted), 3)
+                        14, muted), 4)
                 }
             })
             if (cards.isNotEmpty()) {
-                addView(button(R.string.add_pass_compact, ButtonStyle.QUIET) { open(Page.CATALOG) })
+                addView(button(R.string.add_pass_compact) { open(Page.CATALOG) })
             }
-        }, 12)
+        }, 6)
         val featured = cards.firstOrNull { it.active } ?: cards.firstOrNull()
         if (featured == null) {
             append(panel().apply {
-                setPadding(dp(22), dp(30), dp(22), dp(24))
+                setPadding(dp(22), dp(30), dp(22), dp(22))
                 gravity = Gravity.CENTER_HORIZONTAL
-                addView(cardIcon(brand, quiet, 62), LinearLayout.LayoutParams(dp(62), dp(62)))
+                addView(emptyCardArtwork(), LinearLayout.LayoutParams(dp(122), dp(91)))
                 append(heading(R.string.empty_wallet, 23).apply { gravity = Gravity.CENTER }, 16)
                 append(text(getString(R.string.empty_wallet_hint), 14, muted).apply {
                     gravity = Gravity.CENTER
@@ -203,22 +214,25 @@ class MainActivity : Activity() {
         } else {
             append(passCard(featured.type, featured.active) {
                 open(Page.DETAIL, featured.type)
-            }, 22)
+            }, 24)
             val otherCards = cards.filterNot { it.type == featured.type }
             if (otherCards.isNotEmpty()) {
-                append(heading(R.string.other_passes, 17), 23)
-                for (card in otherCards) {
-                    append(cardRow(card.type, card.active) { open(Page.DETAIL, card.type) }, 9)
-                }
+                append(heading(R.string.other_passes, 19), 27)
+                append(panel().apply {
+                    otherCards.forEachIndexed { index, card ->
+                        if (index > 0) divider(inset = 70)
+                        append(cardRow(card.type, card.active) { open(Page.DETAIL, card.type) })
+                    }
+                }, 10)
             }
         }
         append(panel().apply {
             append(setting(R.string.tag_reader_title) {
                 startActivity(Intent(this@MainActivity, TagReaderActivity::class.java))
             })
-            append(View(context).apply { setBackgroundColor(line) }, height = 1)
+            divider(inset = 16)
             append(setting(R.string.third_party_licenses) { open(Page.LICENSES) })
-        }, 18)
+        }, 24)
     }
 
     private fun LinearLayout.licenses() {
@@ -240,26 +254,29 @@ class MainActivity : Activity() {
 
     private fun LinearLayout.catalog() {
         header(R.string.add_pass) { open(Page.WALLET) }
-        append(text(getString(R.string.catalog_hint), 15, muted), 7)
-        for (type in PassType.values()) {
-            val added = store.cards.any { it.type == type }
-            append(cardRow(type, added = added, action = if (added) null else {
-                { open(Page.REVIEW, type) }
-            }), 10)
-        }
+        append(text(getString(R.string.catalog_hint), 15, muted), 12)
+        append(panel().apply {
+            PassType.values().forEachIndexed { index, type ->
+                if (index > 0) divider(inset = 70)
+                val added = store.cards.any { it.type == type }
+                append(cardRow(type, added = added, action = if (added) null else {
+                    { open(Page.REVIEW, type) }
+                }))
+            }
+        }, 20)
     }
 
     private fun LinearLayout.review(type: PassType) {
         header(R.string.review_pass) { open(Page.CATALOG) }
-        append(passCard(type), 15)
-        append(cardFacts(type), 15)
-        append(text(getString(R.string.review_hint), 14, muted), 12)
+        append(passCard(type), 22)
+        append(cardFacts(type), 18)
+        append(text(getString(R.string.review_hint), 14, muted), 14)
     }
 
     private fun LinearLayout.details(pass: WalletPass) {
         header(R.string.pass_detail) { open(Page.WALLET) }
-        append(passCard(pass.type, pass.active), 15)
-        append(cardFacts(pass.type), 15)
+        append(passCard(pass.type, pass.active), 22)
+        append(cardFacts(pass.type), 18)
         if (!pass.active) {
             append(button(R.string.reissue_pass) {
                 store.setActive(pass.type, true)
@@ -270,15 +287,17 @@ class MainActivity : Activity() {
             open(Page.READER, pass.type)
         }, if (pass.active) 16 else 8)
         append(panel().apply {
-            setPadding(0, dp(2), 0, dp(2))
-            if (pass.active) append(setting(R.string.stop_pass) { confirm(Confirmation.DISABLE) })
+            if (pass.active) {
+                append(setting(R.string.stop_pass) { confirm(Confirmation.DISABLE) })
+                divider(inset = 16)
+            }
             append(setting(R.string.delete_pass, destructive = true) { confirm(Confirmation.DELETE) })
         }, 18)
     }
 
     private fun LinearLayout.reader(pass: WalletPass) {
         header(R.string.reader_title) { open(Page.DETAIL, pass.type) }
-        append(passCard(pass.type, pass.active), 15)
+        append(passCard(pass.type, pass.active), 22)
         val result = when {
             !tapped -> R.string.reader_idle
             pass.active -> R.string.reader_allow
@@ -300,7 +319,7 @@ class MainActivity : Activity() {
             else -> danger
         }
         append(column().apply {
-            background = shape(fill, 16)
+            background = shape(fill, 20)
             setPadding(dp(16), dp(14), dp(16), dp(14))
             append(text(getString(pass.type.placeRes), 13, color))
             append(text(getString(result), 18, color, bold = true).apply {
@@ -313,24 +332,26 @@ class MainActivity : Activity() {
             tapped = true
             render()
         }, 16)
-        append(button(R.string.done, ButtonStyle.QUIET) { open(Page.DETAIL, pass.type) }, 8)
+        append(button(R.string.done, ButtonStyle.OUTLINE) { open(Page.DETAIL, pass.type) }, 8)
     }
 
     private fun confirm(action: Confirmation) {
         val pass = selectedPass() ?: return
         val deleting = action == Confirmation.DELETE
-        val label = if (deleting) R.string.delete_pass else R.string.stop_pass
+        val label = if (deleting) R.string.delete_title else R.string.stop_pass
         confirmation = action
 
         val dialog = Dialog(this)
         val sheet = column().apply {
-            background = shape(Color.WHITE, 26)
+            background = shape(surface, 28)
             setPadding(dp(22), dp(20), dp(22), dp(20))
-            append(heading(label, 23))
-            append(text(getString(
-                if (deleting) R.string.delete_description else R.string.disable_description,
-                getString(pass.type.nameRes),
-            ), 15, muted), 8)
+            append(heading(label, 25))
+            val description = if (deleting) getString(R.string.delete_description)
+                else getString(R.string.disable_description, getString(pass.type.nameRes))
+            append(text(description, 15, muted), 7)
+            if (deleting) {
+                append(cardRow(pass.type).apply { background = shape(paper, 16) }, 15)
+            }
             append(button(if (deleting) R.string.confirm_delete else R.string.stop_pass,
                 ButtonStyle.DANGER) {
                 dialog.dismiss()
@@ -345,7 +366,7 @@ class MainActivity : Activity() {
                     render()
                 }
             }, 20)
-            append(button(R.string.cancel, ButtonStyle.QUIET) { dialog.dismiss() }, 8)
+            append(button(R.string.cancel, ButtonStyle.OUTLINE) { dialog.dismiss() }, 8)
         }
         dialog.setContentView(ScrollView(this).apply { addView(sheet) })
         dialog.setOnDismissListener {
@@ -358,7 +379,7 @@ class MainActivity : Activity() {
             setLayout(minOf(resources.displayMetrics.widthPixels - dp(24), dp(460)),
                 ViewGroup.LayoutParams.WRAP_CONTENT)
             setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-            setDimAmount(0.45f)
+            setDimAmount(0.43f)
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             attributes = attributes.apply { y = dp(12) }
         }
@@ -384,7 +405,7 @@ class MainActivity : Activity() {
         }
         val bar = row().apply {
             gravity = Gravity.CENTER_VERTICAL
-            background = shape(ink, 15)
+            background = shape(ink, 19)
             setPadding(dp(14), dp(4), dp(8), dp(4))
             minimumHeight = dp(52)
             weight(text(current.message, 14, Color.WHITE).apply {
@@ -401,7 +422,7 @@ class MainActivity : Activity() {
         shell.addView(bar, LinearLayout.LayoutParams(-1, -2).apply {
             setMargins(dp(16), dp(4), dp(16), dp(10))
         })
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()) {
+        if (animationsEnabled()) {
             bar.alpha = 0f
             bar.translationY = dp(8).toFloat()
             bar.animate().alpha(1f).translationY(0f).setDuration(170).start()
@@ -412,26 +433,37 @@ class MainActivity : Activity() {
         }, remaining)
     }
 
+    private fun animationsEnabled() =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()
+
     private fun LinearLayout.header(label: Int, back: () -> Unit) {
-        addView(button(R.string.go_back, ButtonStyle.QUIET, back),
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        append(heading(label, 28), 10)
+        append(row().apply {
+            val backIcon = ImageView(context).apply {
+                setImageResource(R.drawable.ic_wallet_back)
+                setColorFilter(ink)
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                contentDescription = getString(R.string.go_back)
+                clickSurface(surface, 24, line, back)
+            }
+            addView(backIcon, LinearLayout.LayoutParams(dp(48), dp(48)))
+            weight(heading(label, 28).apply { setPadding(dp(13), 0, 0, 0) })
+        }, 2)
     }
 
     private fun passCard(type: PassType, active: Boolean? = null,
-                         onClick: (() -> Unit)? = null) = WalletArtwork(this).apply {
+                         onClick: (() -> Unit)? = null) = WalletArtwork(this, type.tint).apply {
         val fill = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(type.color, type.highlight)).apply { cornerRadius = dp(23).toFloat() }
+            intArrayOf(type.color, type.highlight)).apply { cornerRadius = dp(26).toFloat() }
         background = fill
         clipToOutline = true
-        setPadding(dp(18), dp(15), dp(18), dp(16))
+        elevation = dp(2).toFloat()
+        setPadding(dp(20), dp(17), dp(18), dp(17))
         append(row().apply {
-            weight(column().apply {
-                append(text(getString(type.issuerRes), 13, type.tint))
-                append(text(getString(type.nameRes), 24, Color.WHITE, bold = true), 5)
-            })
-            addView(cardIcon(type.color, type.tint, 44), LinearLayout.LayoutParams(dp(44), dp(44)))
+            weight(text(getString(type.issuerRes), 14, type.tint, bold = true))
+            addView(cardIcon(type.iconRes, type.tint, 0x22FFFFFF, 40),
+                LinearLayout.LayoutParams(dp(40), dp(40)))
         })
+        append(text(getString(type.nameRes), 27, Color.WHITE, bold = true), 17)
         if (active != null) {
             append(row().apply {
                 addView(status(active))
@@ -443,7 +475,7 @@ class MainActivity : Activity() {
             }, 18)
         }
         if (onClick != null) {
-            foreground = RippleDrawable(ColorStateList.valueOf(0x28FFFFFF), null, shape(Color.WHITE, 23))
+            foreground = RippleDrawable(ColorStateList.valueOf(0x28FFFFFF), null, shape(surface, 26))
             isFocusable = true
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) isScreenReaderFocusable = true
             setOnClickListener { onClick() }
@@ -453,26 +485,25 @@ class MainActivity : Activity() {
     private fun cardRow(type: PassType, active: Boolean? = null, added: Boolean = false,
                         action: (() -> Unit)? = null) = row().apply {
         gravity = Gravity.CENTER_VERTICAL
-        background = shape(Color.WHITE, 17, line)
-        setPadding(dp(12), dp(11), dp(10), dp(11))
-        minimumHeight = dp(68)
-        addView(cardIcon(type.color, type.tint, 40), LinearLayout.LayoutParams(dp(40), dp(40)))
+        setPadding(dp(14), dp(12), dp(12), dp(12))
+        minimumHeight = dp(73)
+        addView(cardIcon(type.iconRes, type.color, type.tint, 44), LinearLayout.LayoutParams(dp(44), dp(44)))
         weight(column().apply {
             setPadding(dp(11), 0, dp(6), 0)
             append(text(getString(type.nameRes), 16, ink, bold = true))
             append(text(getString(type.issuerRes), 13, muted), 2)
         })
         if (active != null) addView(status(active))
-        if (added) addView(text(getString(R.string.already_added), 12, muted))
+        if (added) addView(statusLabel(getString(R.string.already_added), muted, quiet))
         action?.let {
             addView(chevron(muted))
-            clickSurface(Color.WHITE, 17, line, it)
+            clickSurface(Color.TRANSPARENT, 17, action = it)
         }
     }
 
     private fun cardFacts(type: PassType): LinearLayout = panel().apply {
         fact(R.string.issuer_label, type.issuerRes)
-        append(View(context).apply { setBackgroundColor(line) }, height = 1)
+        divider(inset = 16)
         fact(R.string.site_label, type.placeRes)
     }
 
@@ -492,20 +523,50 @@ class MainActivity : Activity() {
         val color = if (destructive) danger else ink
         weight(text(getString(label), 15, color, bold = destructive))
         addView(chevron(color))
-        clickSurface(Color.WHITE, 14, action = action)
+        clickSurface(Color.TRANSPARENT, 14, action = action)
     }
 
-    private fun status(active: Boolean) = text(getString(
-        if (active) R.string.state_active else R.string.state_revoked), 12,
-        if (active) success else danger, bold = true).apply {
-        setPadding(dp(8), dp(3), dp(8), dp(3))
-        background = shape(if (active) successTint else dangerTint, 12)
+    private fun status(active: Boolean): TextView {
+        val color = if (active) success else danger
+        val label = if (active) R.string.state_active else R.string.state_revoked
+        return statusLabel(getString(label), color, if (active) successTint else dangerTint).apply {
+            val dot = shape(color, 3).apply { setBounds(0, 0, dp(6), dp(6)) }
+            setCompoundDrawablesRelative(dot, null, null, null)
+            compoundDrawablePadding = dp(5)
+        }
     }
 
-    private fun cardIcon(color: Int, tint: Int, size: Int) = ImageView(this).apply {
-        setImageResource(R.drawable.ic_wallet_card)
+    private fun statusLabel(label: String, color: Int, fill: Int) =
+        text(label, 12, color, bold = true).apply {
+            setPadding(dp(9), dp(3), dp(9), dp(3))
+            background = shape(fill, 20)
+        }
+
+    private fun emptyCardArtwork() = FrameLayout(this).apply {
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        addView(View(context).apply {
+            background = shape(quiet, 14, line)
+            rotation = -13f
+        }, FrameLayout.LayoutParams(dp(82), dp(52), Gravity.CENTER).apply {
+            rightMargin = dp(16)
+            bottomMargin = dp(12)
+        })
+        addView(ImageView(context).apply {
+            setImageResource(R.drawable.ic_wallet_card)
+            setColorFilter(0xFFDCE8D5.toInt())
+            scaleType = ImageView.ScaleType.CENTER
+            background = shape(brand, 14)
+            rotation = 9f
+        }, FrameLayout.LayoutParams(dp(82), dp(52), Gravity.CENTER).apply {
+            leftMargin = dp(16)
+            topMargin = dp(12)
+        })
+    }
+
+    private fun cardIcon(icon: Int, color: Int, tint: Int, size: Int) = ImageView(this).apply {
+        setImageResource(icon)
         setColorFilter(color)
-        background = shape(tint, 13)
+        background = shape(tint, 14)
         val padding = dp(size / 4)
         setPadding(padding, padding, padding, padding)
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -521,7 +582,10 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) isAccessibilityHeading = true
     }
 
-    private fun panel() = column().apply { background = shape(Color.WHITE, 17, line) }
+    private fun panel() = column().apply {
+        background = shape(surface, 20, line)
+        clipToOutline = true
+    }
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     private fun row() = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
 
@@ -531,6 +595,14 @@ class MainActivity : Activity() {
         addView(view, LinearLayout.LayoutParams(-1, if (height < 0) height else dp(height)).apply {
             topMargin = dp(gap)
         })
+    }
+
+    private fun LinearLayout.divider(inset: Int = 0) {
+        addView(View(context).apply { setBackgroundColor(line) },
+            LinearLayout.LayoutParams(-1, dp(1)).apply {
+                marginStart = dp(inset)
+                marginEnd = dp(if (inset > 0) 14 else 0)
+            })
     }
 
     private fun text(label: String, size: Int, color: Int, bold: Boolean = false) = TextView(this).apply {
@@ -551,17 +623,20 @@ class MainActivity : Activity() {
         stateListAnimator = null
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         setText(label)
-        setTextColor(if (style == ButtonStyle.QUIET) brand else Color.WHITE)
+        val outlined = style == ButtonStyle.OUTLINE
+        setTextColor(if (style == ButtonStyle.QUIET || outlined) brand else Color.WHITE)
         val fill = when (style) {
             ButtonStyle.PRIMARY -> brand
             ButtonStyle.QUIET -> quiet
             ButtonStyle.DANGER -> danger
+            ButtonStyle.OUTLINE -> surface
         }
-        clickSurface(fill, 14, action = action)
+        clickSurface(fill, 16, if (outlined) line else null, action)
     }
 
     private fun View.clickSurface(fill: Int, radius: Int, stroke: Int? = null, action: () -> Unit) {
-        background = RippleDrawable(ColorStateList.valueOf(0x244D3BC0),
+        val ripple = if (fill == brand || fill == danger) 0x24FFFFFF else 0x20244134
+        background = RippleDrawable(ColorStateList.valueOf(ripple),
             shape(fill, radius, stroke), shape(Color.WHITE, radius))
         isFocusable = true
         setOnClickListener { action() }

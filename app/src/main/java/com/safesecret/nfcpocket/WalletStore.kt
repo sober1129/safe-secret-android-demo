@@ -9,18 +9,19 @@ internal enum class PassType(
     val nameRes: Int,
     val issuerRes: Int,
     val placeRes: Int,
+    val iconRes: Int,
     val color: Int,
     val highlight: Int,
     val tint: Int,
 ) {
     OFFICE("office", R.string.wallet_card_title, R.string.wallet_issuer, R.string.site_name,
-        0xFF22234A.toInt(), 0xFF494282.toInt(), 0xFFEAE6FC.toInt()),
+        R.drawable.ic_pass_office, 0xFF18342B.toInt(), 0xFF29483B.toInt(), 0xFFDCE8D5.toInt()),
     PARKING("parking", R.string.parking_pass, R.string.wallet_issuer, R.string.parking_place,
-        0xFF114243.toInt(), 0xFF24686C.toInt(), 0xFFDAF0ED.toInt()),
+        R.drawable.ic_pass_parking, 0xFF203449.toInt(), 0xFF334A61.toInt(), 0xFFDFE8F1.toInt()),
     LIBRARY("library", R.string.library_pass, R.string.library_issuer, R.string.library_place,
-        0xFF55304B.toInt(), 0xFF834968.toInt(), 0xFFF5E5EE.toInt()),
+        R.drawable.ic_pass_library, 0xFF4A2932.toInt(), 0xFF65404B.toInt(), 0xFFF5E2E3.toInt()),
     FITNESS("fitness", R.string.fitness_pass, R.string.fitness_issuer, R.string.fitness_place,
-        0xFF543921.toInt(), 0xFF805B32.toInt(), 0xFFF6E9D9.toInt());
+        R.drawable.ic_pass_fitness, 0xFF4D3623.toInt(), 0xFF684D31.toInt(), 0xFFF0E5CF.toInt());
 
     companion object {
         fun fromId(id: String?) = values().firstOrNull { it.id == id }

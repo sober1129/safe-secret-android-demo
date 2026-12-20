@@ -6,7 +6,17 @@
 
 ## 功能交互演示
 
-录屏从空钱包开始，依次添加办公室、停车场和图书馆三张凭证，再展示多卡列表、卡片详情、删除确认和撤销。
+下方是 Android 模拟器中实际运行的界面。钱包首页展示主卡和其他凭证，添加时可先核对发卡方和使用地点，删除时会再次显示要移除的卡片。
+
+| 多卡钱包 | 选择凭证 |
+| --- | --- |
+| <img src="docs/demo/screenshots/wallet.png" width="300" alt="钱包首页显示办公室通行证和另外两张凭证"> | <img src="docs/demo/screenshots/catalog.png" width="300" alt="候选凭证列表标明已添加的卡片"> |
+
+| 添加确认 | 删除确认 |
+| --- | --- |
+| <img src="docs/demo/screenshots/add-confirmation.png" width="300" alt="添加办公室通行证前核对发卡方和使用地点"> | <img src="docs/demo/screenshots/delete-confirmation.png" width="300" alt="删除确认面板显示将要移除的停车场通行证"> |
+
+录屏展示从空钱包添加三张凭证、查看多卡列表、取消删除、确认删除和撤销的完整流程。
 
 [![随行凭证 Android Demo 录屏预览](docs/demo/credential-demo.gif)](docs/demo/credential-demo.mp4)
 

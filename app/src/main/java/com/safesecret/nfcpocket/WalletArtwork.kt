@@ -6,33 +6,43 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.widget.LinearLayout
 
-internal class WalletArtwork(context: Context) : LinearLayout(context) {
+internal class WalletArtwork(context: Context, accent: Int) : LinearLayout(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x28FFFFFF
+        color = accent
+        alpha = 70
         style = Paint.Style.STROKE
-        strokeWidth = resources.displayMetrics.density
+        strokeWidth = resources.displayMetrics.density * 0.65f
     }
-    private val path = Path()
+    private val contour = Path()
 
     init {
         orientation = VERTICAL
         setWillNotDraw(false)
     }
 
+    override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight)
+        val scale = resources.displayMetrics.density
+        val centerX = width - 23 * scale
+        val centerY = height * 0.59f
+        contour.reset()
+        for (band in 0..19) {
+            val step = band * 5.4f * scale
+            val x = 20 * scale + step * 1.19f
+            val y = 14 * scale + step
+            contour.moveTo(centerX - x, centerY + y * 0.25f)
+            contour.cubicTo(centerX - x * 1.32f, centerY - y * 0.58f,
+                centerX - x * 0.05f, centerY - y * 1.37f, centerX + x * 0.65f, centerY - y)
+            contour.cubicTo(centerX + x * 1.26f, centerY - y * 0.64f,
+                centerX + x * 1.31f, centerY + y * 0.66f, centerX + x * 0.41f, centerY + y)
+            contour.cubicTo(centerX - x * 0.13f, centerY + y * 1.22f,
+                centerX - x * 0.78f, centerY + y * 0.76f, centerX - x, centerY + y * 0.25f)
+            contour.close()
+        }
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val width = width.toFloat()
-        val height = height.toFloat()
-        for (line in 0..7) {
-            val offset = line * width * 0.055f
-            path.reset()
-            path.moveTo(width * 0.55f + offset, -height * 0.12f)
-            path.cubicTo(
-                width * 0.45f + offset, height * 0.48f,
-                width * 1.03f + offset, height * 0.27f,
-                width * 0.69f + offset, height * 1.15f,
-            )
-            canvas.drawPath(path, paint)
-        }
+        canvas.drawPath(contour, paint)
     }
 }
