@@ -2,6 +2,9 @@
 <resources>
     <string name="app_name">随行凭证</string>
     <string name="tag_reader_title">NFC 标签调试</string>
+    <string name="third_party_licenses">第三方许可</string>
+    <string name="apache_license_title">Apache License 2.0</string>
+    <string name="boost_license_title">Boost Software License 1.0</string>
     <string name="wallet_title">我的凭证</string>
     <string name="wallet_card_title">办公室通行证</string>
     <string name="wallet_issuer">演示园区</string>

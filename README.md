@@ -42,6 +42,12 @@ export ANDROID_HOME="$HOME/Library/Android/sdk"
 ./gradlew :app:assembleDebug
 ```
 
+## 版权与第三方许可
+
+本项目自有代码、文档和演示素材的著作权归各权利人所有，保留所有权利。超出适用法律及 GitHub 平台条款允许范围的使用、修改或再分发，需事先取得相应权利人的书面授权。
+
+随仓库和 Android 安装包分发的第三方组件适用各自的许可。详见[第三方许可声明](THIRD_PARTY_NOTICES.md)，也可在钱包首页底部打开「第三方许可」查看 App 所用组件的声明。
+
 ## 合作方联调清单
 
 下面这段可以直接发给合作方。

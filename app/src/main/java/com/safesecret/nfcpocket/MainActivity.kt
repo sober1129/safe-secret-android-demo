@@ -26,7 +26,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import kotlin.math.roundToInt
 
-private enum class Page { WALLET, CATALOG, REVIEW, DETAIL, READER }
+private enum class Page { WALLET, CATALOG, REVIEW, DETAIL, READER, LICENSES }
 private enum class Confirmation { DISABLE, DELETE }
 private enum class ButtonStyle { PRIMARY, QUIET, DANGER }
 
@@ -107,7 +107,7 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         when (page) {
             Page.WALLET -> super.onBackPressed()
-            Page.CATALOG, Page.DETAIL -> open(Page.WALLET)
+            Page.CATALOG, Page.DETAIL, Page.LICENSES -> open(Page.WALLET)
             Page.REVIEW -> open(Page.CATALOG)
             Page.READER -> open(Page.DETAIL, selection)
         }
@@ -146,11 +146,12 @@ class MainActivity : Activity() {
                 Page.REVIEW -> review(checkNotNull(selection))
                 Page.DETAIL -> details(checkNotNull(pass))
                 Page.READER -> reader(checkNotNull(pass))
+                Page.LICENSES -> licenses()
             }
         }
         scroll = ScrollView(this).apply {
             isFillViewport = true
-            isVerticalScrollBarEnabled = false
+            isVerticalScrollBarEnabled = page == Page.LICENSES
             addView(body)
         }
         shell.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -211,16 +212,30 @@ class MainActivity : Activity() {
                 }
             }
         }
-        append(row().apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(6), dp(14), dp(6))
-            minimumHeight = dp(52)
-            weight(text(getString(R.string.tag_reader_title), 14, muted))
-            addView(chevron(muted))
-            clickSurface(Color.TRANSPARENT, 14) {
+        append(panel().apply {
+            append(setting(R.string.tag_reader_title) {
                 startActivity(Intent(this@MainActivity, TagReaderActivity::class.java))
-            }
+            })
+            append(View(context).apply { setBackgroundColor(line) }, height = 1)
+            append(setting(R.string.third_party_licenses) { open(Page.LICENSES) })
         }, 18)
+    }
+
+    private fun LinearLayout.licenses() {
+        header(R.string.third_party_licenses) { open(Page.WALLET) }
+        append(panel().apply {
+            setPadding(dp(16), dp(14), dp(16), dp(16))
+            licenseText("attributions.txt")
+            append(heading(R.string.apache_license_title, 18), 20)
+            licenseText("apache-2.0.txt", 8)
+            append(heading(R.string.boost_license_title, 18), 20)
+            licenseText("boost-1.0.txt", 8)
+        }, 15)
+    }
+
+    private fun LinearLayout.licenseText(filename: String, gap: Int = 0) {
+        val contents = assets.open("licenses/$filename").bufferedReader().use { it.readText() }
+        append(text(contents.trim(), 14, ink).apply { setTextIsSelectable(true) }, gap)
     }
 
     private fun LinearLayout.catalog() {

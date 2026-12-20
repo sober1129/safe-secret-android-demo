@@ -1,0 +1,14 @@
+Kotlin Standard Library 1.7.20
+(kotlin-stdlib, kotlin-stdlib-jdk7 and kotlin-stdlib-jdk8)
+Copyright JetBrains s.r.o. and Kotlin Programming Language contributors.
+Licensed under the Apache License, Version 2.0.
+
+Kotlin's standard library includes code derived from:
+• Google Web Toolkit, copyright 2007–2008 Google Inc. (Apache-2.0).
+• Guava, copyright 2011 The Guava Authors (Apache-2.0).
+• Boost special math functions, copyright Eric Ford & Hubert Holin 2001
+  (Boost Software License 1.0).
+
+JetBrains Annotations 13.0
+Copyright 2000–2012 JetBrains s.r.o.
+Licensed under the Apache License, Version 2.0.
