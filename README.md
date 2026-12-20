@@ -4,6 +4,14 @@
 
 Demo 用一张办公室通行证展示添加、开通、模拟刷卡、停用和重新开通。发卡和刷卡结果由 App 在本地模拟。体验主流程时，手机上无需开启 NFC，也无需准备实体卡。
 
+## 功能交互演示
+
+录屏展示从添加和开通办公室通行证，到模拟通行成功、停用后通行被拒绝，再到重新开通的完整流程。最后演示 NFC 标签调试页的内置样例录入和去重。
+
+[![随行凭证 Android Demo 录屏预览](docs/demo/credential-demo.gif)](docs/demo/credential-demo.mp4)
+
+[观看完整录屏（MP4）](docs/demo/credential-demo.mp4)
+
 ## 第一次在手机上运行
 
 1. 若手头有调试 APK，将它传到 Android 手机安装。自行编译时，生成的 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。
