@@ -15,7 +15,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="@string/tag_reader_title"
-            android:textColor="#172B38"
+            android:textColor="#23223A"
             android:textSize="32sp"
             android:textStyle="bold" />
 
@@ -24,7 +24,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/instructions"
-            android:textColor="#415765"
+            android:textColor="#5F6074"
             android:textSize="16sp" />
 
         <Button
@@ -32,7 +32,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:backgroundTint="#086953"
+            android:backgroundTint="#4D3BC0"
             android:minHeight="52dp"
             android:text="@string/start_scan"
             android:textColor="#FFFFFF" />
@@ -44,7 +44,7 @@
             android:layout_height="wrap_content"
             android:minHeight="48dp"
             android:text="@string/use_sample"
-            android:textColor="#086953" />
+            android:textColor="#4D3BC0" />
 
         <TextView
             android:id="@+id/status"
@@ -52,9 +52,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:accessibilityLiveRegion="polite"
-            android:background="#E5F1ED"
+            android:background="#ECE8FC"
             android:padding="14dp"
-            android:textColor="#20463D"
+            android:textColor="#4636A3"
             android:textSize="15sp" />
 
         <TextView
@@ -62,7 +62,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
             android:text="@string/collection"
-            android:textColor="#172B38"
+            android:textColor="#23223A"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -74,7 +74,7 @@
             android:background="#FFFFFF"
             android:lineSpacingExtra="10dp"
             android:padding="16dp"
-            android:textColor="#415765"
+            android:textColor="#5F6074"
             android:textIsSelectable="true"
             android:textSize="16sp" />
     </LinearLayout>
