@@ -10,18 +10,18 @@ internal enum class PassType(
     val issuerRes: Int,
     val placeRes: Int,
     val iconRes: Int,
+    val artworkRes: Int,
     val color: Int,
-    val highlight: Int,
     val tint: Int,
 ) {
     OFFICE("office", R.string.wallet_card_title, R.string.wallet_issuer, R.string.site_name,
-        R.drawable.ic_pass_office, 0xFF18342B.toInt(), 0xFF29483B.toInt(), 0xFFDCE8D5.toInt()),
+        R.drawable.ic_pass_office, R.drawable.card_scene_office, 0xFF18342B.toInt(), 0xFFDCE8D5.toInt()),
     PARKING("parking", R.string.parking_pass, R.string.wallet_issuer, R.string.parking_place,
-        R.drawable.ic_pass_parking, 0xFF203449.toInt(), 0xFF334A61.toInt(), 0xFFDFE8F1.toInt()),
+        R.drawable.ic_pass_parking, R.drawable.card_scene_parking, 0xFF203449.toInt(), 0xFFDFE8F1.toInt()),
     LIBRARY("library", R.string.library_pass, R.string.library_issuer, R.string.library_place,
-        R.drawable.ic_pass_library, 0xFF4A2932.toInt(), 0xFF65404B.toInt(), 0xFFF5E2E3.toInt()),
+        R.drawable.ic_pass_library, R.drawable.card_scene_library, 0xFF4A2932.toInt(), 0xFFF5E2E3.toInt()),
     FITNESS("fitness", R.string.fitness_pass, R.string.fitness_issuer, R.string.fitness_place,
-        R.drawable.ic_pass_fitness, 0xFF4D3623.toInt(), 0xFF684D31.toInt(), 0xFFF0E5CF.toInt());
+        R.drawable.ic_pass_fitness, R.drawable.card_scene_fitness, 0xFF4D3623.toInt(), 0xFFF0E5CF.toInt());
 
     companion object {
         fun fromId(id: String?) = values().firstOrNull { it.id == id }

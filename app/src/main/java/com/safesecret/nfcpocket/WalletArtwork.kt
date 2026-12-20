@@ -2,18 +2,15 @@ package com.safesecret.nfcpocket
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
+import android.graphics.Shader
 import android.widget.LinearLayout
+import kotlin.math.ceil
 
-internal class WalletArtwork(context: Context, accent: Int) : LinearLayout(context) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = accent
-        alpha = 70
-        style = Paint.Style.STROKE
-        strokeWidth = resources.displayMetrics.density * 0.65f
-    }
-    private val contour = Path()
+internal class WalletArtwork(context: Context, artworkRes: Int) : LinearLayout(context) {
+    private val artwork = requireNotNull(context.getDrawable(artworkRes))
+    private val scrim = Paint()
 
     init {
         orientation = VERTICAL
@@ -22,27 +19,28 @@ internal class WalletArtwork(context: Context, accent: Int) : LinearLayout(conte
 
     override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
         super.onSizeChanged(width, height, oldWidth, oldHeight)
-        val scale = resources.displayMetrics.density
-        val centerX = width - 23 * scale
-        val centerY = height * 0.59f
-        contour.reset()
-        for (band in 0..19) {
-            val step = band * 5.4f * scale
-            val x = 20 * scale + step * 1.19f
-            val y = 14 * scale + step
-            contour.moveTo(centerX - x, centerY + y * 0.25f)
-            contour.cubicTo(centerX - x * 1.32f, centerY - y * 0.58f,
-                centerX - x * 0.05f, centerY - y * 1.37f, centerX + x * 0.65f, centerY - y)
-            contour.cubicTo(centerX + x * 1.26f, centerY - y * 0.64f,
-                centerX + x * 1.31f, centerY + y * 0.66f, centerX + x * 0.41f, centerY + y)
-            contour.cubicTo(centerX - x * 0.13f, centerY + y * 1.22f,
-                centerX - x * 0.78f, centerY + y * 0.76f, centerX - x, centerY + y * 0.25f)
-            contour.close()
-        }
+        if (width == 0 || height == 0) return
+
+        val scale = maxOf(width.toFloat() / artwork.intrinsicWidth,
+            height.toFloat() / artwork.intrinsicHeight)
+        val imageWidth = ceil(artwork.intrinsicWidth * scale).toInt()
+        val imageHeight = ceil(artwork.intrinsicHeight * scale).toInt()
+        // Keep the scene's subject near the right edge when a tall card needs a crop.
+        val left = width - imageWidth
+        val top = (height - imageHeight) / 2
+        artwork.setBounds(left, top, left + imageWidth, top + imageHeight)
+
+        scrim.shader = LinearGradient(
+            0f, 0f, width.toFloat(), 0f,
+            intArrayOf(0x980B1112.toInt(), 0x620B1112, 0x140B1112),
+            floatArrayOf(0f, 0.58f, 1f),
+            Shader.TileMode.CLAMP,
+        )
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        canvas.drawPath(contour, paint)
+        artwork.draw(canvas)
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), scrim)
     }
 }

@@ -451,26 +451,30 @@ class MainActivity : Activity() {
     }
 
     private fun passCard(type: PassType, active: Boolean? = null,
-                         onClick: (() -> Unit)? = null) = WalletArtwork(this, type.tint).apply {
-        val fill = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(type.color, type.highlight)).apply { cornerRadius = dp(26).toFloat() }
-        background = fill
+                         onClick: (() -> Unit)? = null) = WalletArtwork(this, type.artworkRes).apply {
+        background = shape(type.color, 26)
         clipToOutline = true
         elevation = dp(2).toFloat()
         setPadding(dp(20), dp(17), dp(18), dp(17))
         append(row().apply {
             weight(text(getString(type.issuerRes), 14, type.tint, bold = true))
-            addView(cardIcon(type.iconRes, type.tint, 0x22FFFFFF, 40),
+            addView(cardIcon(type.iconRes, type.tint, 0xB2181D20.toInt(), 40),
                 LinearLayout.LayoutParams(dp(40), dp(40)))
         })
-        append(text(getString(type.nameRes), 27, Color.WHITE, bold = true), 17)
+        append(text(getString(type.nameRes), 27, Color.WHITE, bold = true).apply {
+            setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0xBF080B0B.toInt())
+        }, 17)
         if (active != null) {
             append(row().apply {
                 addView(status(active))
                 if (onClick != null) {
                     addView(View(context), LinearLayout.LayoutParams(0, 0, 1f))
-                    addView(text(getString(R.string.view_pass), 13, Color.WHITE, bold = true))
-                    addView(chevron(Color.WHITE))
+                    addView(row().apply {
+                        background = shape(0xBF151B1C.toInt(), 20)
+                        setPadding(dp(10), 0, dp(4), 0)
+                        addView(text(getString(R.string.view_pass), 13, Color.WHITE, bold = true))
+                        addView(chevron(Color.WHITE))
+                    })
                 }
             }, 18)
         }
