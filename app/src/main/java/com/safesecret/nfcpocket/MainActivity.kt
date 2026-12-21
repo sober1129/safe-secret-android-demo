@@ -2,6 +2,7 @@ package com.safesecret.nfcpocket
 
 import android.animation.ValueAnimator
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
 import android.content.Intent
@@ -13,6 +14,8 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
@@ -23,11 +26,19 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import kotlin.math.roundToInt
 
-private enum class Page { WALLET, CATALOG, REVIEW, DETAIL, READER, LICENSES }
+private enum class Page { WALLET, CATALOG, ENROLL, REVIEW, DETAIL, READER, LICENSES }
+private enum class EnrollmentStage(val delay: Long = 0) {
+    TAP, READING(2300), READ_ERROR, CHECKING(2600), ISSUING(2500), TIMEOUT, REJECTED, ISSUED
+}
+private enum class DemoOutcome(val label: Int) {
+    SUCCESS(R.string.demo_success), UNREADABLE(R.string.demo_unreadable),
+    TIMEOUT(R.string.demo_timeout), REJECTED(R.string.demo_rejected)
+}
 private enum class Confirmation { DISABLE, DELETE }
 private enum class ButtonStyle { PRIMARY, QUIET, DANGER, OUTLINE }
 
@@ -48,6 +59,11 @@ class MainActivity : Activity() {
     private var confirmation: Confirmation? = null
     private var confirmationDialog: Dialog? = null
     private lateinit var scroll: ScrollView
+    private var enrollmentStage = EnrollmentStage.TAP
+    private var demoOutcome = DemoOutcome.SUCCESS
+    private var enrollmentDeadline = 0L
+    private val enrollmentHandler = Handler(Looper.getMainLooper())
+    private val finishEnrollmentStage = Runnable { advanceEnrollment() }
 
     private val ink get() = getColor(R.color.wallet_ink)
     private val muted get() = getColor(R.color.wallet_muted)
@@ -65,6 +81,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState != null) restore(savedInstanceState)
         render()
+        scheduleEnrollmentStage()
         confirmation?.let(::confirm)
     }
 
@@ -73,6 +90,10 @@ class MainActivity : Activity() {
         selection = PassType.fromId(state.getString("selection"))
         tapped = state.getBoolean("tapped")
         walletScroll = state.getInt("walletScroll")
+        enrollmentStage = state.getString("enrollmentStage")?.let(EnrollmentStage::valueOf)
+            ?: EnrollmentStage.TAP
+        demoOutcome = state.getString("demoOutcome")?.let(DemoOutcome::valueOf) ?: DemoOutcome.SUCCESS
+        enrollmentDeadline = state.getLong("enrollmentDeadline")
         confirmation = state.getString("confirmation")?.let(Confirmation::valueOf)
         val expiresAt = state.getLong("noticeExpires")
         val message = state.getString("noticeMessage")
@@ -91,6 +112,9 @@ class MainActivity : Activity() {
         outState.putBoolean("tapped", tapped)
         outState.putInt("walletScroll", if (page == Page.WALLET) scroll.scrollY else walletScroll)
         outState.putString("confirmation", confirmation?.name)
+        outState.putString("enrollmentStage", enrollmentStage.name)
+        outState.putString("demoOutcome", demoOutcome.name)
+        outState.putLong("enrollmentDeadline", enrollmentDeadline)
         notice?.let {
             outState.putString("noticeMessage", it.message)
             outState.putLong("noticeExpires", it.expiresAt)
@@ -101,6 +125,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        enrollmentHandler.removeCallbacks(finishEnrollmentStage)
         confirmationDialog?.dismiss()
         super.onDestroy()
     }
@@ -110,12 +135,14 @@ class MainActivity : Activity() {
         when (page) {
             Page.WALLET -> super.onBackPressed()
             Page.CATALOG, Page.DETAIL, Page.LICENSES -> open(Page.WALLET)
-            Page.REVIEW -> open(Page.CATALOG)
+            Page.ENROLL -> leaveEnrollment()
+            Page.REVIEW -> openEnrollment(checkNotNull(selection))
             Page.READER -> open(Page.DETAIL, selection)
         }
     }
 
     private fun open(target: Page, type: PassType? = null, resetWalletScroll: Boolean = false) {
+        enrollmentHandler.removeCallbacks(finishEnrollmentStage)
         if (page == Page.WALLET && ::scroll.isInitialized) walletScroll = scroll.scrollY
         if (resetWalletScroll) walletScroll = 0
         page = target
@@ -133,11 +160,71 @@ class MainActivity : Activity() {
 
     private fun selectedPass() = store.cards.firstOrNull { it.type == selection }
 
+    private fun openEnrollment(type: PassType, startingAt: EnrollmentStage = EnrollmentStage.TAP) {
+        enrollmentStage = startingAt
+        enrollmentDeadline = SystemClock.elapsedRealtime() + startingAt.delay
+        open(Page.ENROLL, type)
+        scheduleEnrollmentStage()
+    }
+
+    private fun showEnrollmentStage(stage: EnrollmentStage) {
+        enrollmentStage = stage
+        enrollmentDeadline = SystemClock.elapsedRealtime() + stage.delay
+        render()
+        scheduleEnrollmentStage()
+    }
+
+    private fun scheduleEnrollmentStage() {
+        enrollmentHandler.removeCallbacks(finishEnrollmentStage)
+        if (page == Page.ENROLL && enrollmentStage.delay > 0) {
+            enrollmentHandler.postDelayed(finishEnrollmentStage,
+                (enrollmentDeadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+        }
+    }
+
+    private fun advanceEnrollment() {
+        if (page != Page.ENROLL) return
+        val type = selection ?: return
+        when (enrollmentStage) {
+            EnrollmentStage.READING -> {
+                if (demoOutcome == DemoOutcome.UNREADABLE) {
+                    demoOutcome = DemoOutcome.SUCCESS
+                    showEnrollmentStage(EnrollmentStage.READ_ERROR)
+                } else {
+                    open(Page.REVIEW, type)
+                }
+            }
+            EnrollmentStage.CHECKING -> {
+                val next = when (demoOutcome) {
+                    DemoOutcome.TIMEOUT -> EnrollmentStage.TIMEOUT
+                    DemoOutcome.REJECTED -> EnrollmentStage.REJECTED
+                    else -> EnrollmentStage.ISSUING
+                }
+                demoOutcome = DemoOutcome.SUCCESS
+                showEnrollmentStage(next)
+            }
+            EnrollmentStage.ISSUING -> {
+                store.add(type)
+                showEnrollmentStage(EnrollmentStage.ISSUED)
+            }
+            else -> Unit
+        }
+    }
+
+    private fun leaveEnrollment() {
+        demoOutcome = DemoOutcome.SUCCESS
+        if (enrollmentStage == EnrollmentStage.ISSUED) {
+            open(Page.WALLET, resetWalletScroll = true)
+        } else {
+            open(Page.CATALOG)
+        }
+    }
+
     private fun render() {
         val pass = selectedPass()
         val missingPass = when (page) {
             Page.DETAIL, Page.READER -> pass == null
-            Page.REVIEW -> selection == null
+            Page.REVIEW, Page.ENROLL -> selection == null
             else -> false
         }
         if (missingPass) {
@@ -152,6 +239,7 @@ class MainActivity : Activity() {
             when (page) {
                 Page.WALLET -> wallet()
                 Page.CATALOG -> catalog()
+                Page.ENROLL -> enrollment(checkNotNull(selection))
                 Page.REVIEW -> review(checkNotNull(selection))
                 Page.DETAIL -> details(checkNotNull(pass))
                 Page.READER -> reader(checkNotNull(pass))
@@ -171,9 +259,7 @@ class MainActivity : Activity() {
                 setBackgroundColor(surface)
                 setPadding(dp(22), dp(12), dp(22), dp(16))
                 append(button(R.string.confirm_add) {
-                    store.add(type)
-                    showNotice(getString(R.string.added_to_wallet, getString(type.nameRes)))
-                    open(Page.WALLET, resetWalletScroll = true)
+                    openEnrollment(type, EnrollmentStage.CHECKING)
                 })
             })
         }
@@ -260,17 +346,123 @@ class MainActivity : Activity() {
                 if (index > 0) divider(inset = 70)
                 val added = store.cards.any { it.type == type }
                 append(cardRow(type, added = added, action = if (added) null else {
-                    { open(Page.REVIEW, type) }
+                    { openEnrollment(type) }
                 }))
             }
         }, 20)
     }
 
     private fun LinearLayout.review(type: PassType) {
-        header(R.string.review_pass) { open(Page.CATALOG) }
+        header(R.string.review_pass) { openEnrollment(type) }
+        enrollmentSteps(1)
         append(passCard(type), 22)
         append(cardFacts(type), 18)
         append(text(getString(R.string.review_hint), 14, muted), 14)
+    }
+
+    private fun LinearLayout.enrollment(type: PassType) {
+        header(R.string.enrollment_title) { leaveEnrollment() }
+        val stage = enrollmentStage
+        val progress = when (stage) {
+            EnrollmentStage.TAP, EnrollmentStage.READING, EnrollmentStage.READ_ERROR -> 0
+            EnrollmentStage.CHECKING, EnrollmentStage.TIMEOUT, EnrollmentStage.REJECTED -> 1
+            EnrollmentStage.ISSUING, EnrollmentStage.ISSUED -> 2
+        }
+        enrollmentSteps(progress)
+        append(text(getString(R.string.enrollment_demo_notice), 14, muted), 14)
+        if (stage == EnrollmentStage.ISSUED) {
+            append(passCard(type, active = true), 20)
+        } else {
+            append(panel().apply { append(cardRow(type)) }, 20)
+        }
+        append(panel().apply {
+            setPadding(dp(19), dp(19), dp(19), dp(19))
+            if (stage == EnrollmentStage.TAP) {
+                addView(ImageView(context).apply {
+                    setImageResource(R.drawable.ic_enrollment_tap)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, LinearLayout.LayoutParams(dp(148), dp(98)).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    bottomMargin = dp(12)
+                })
+            }
+            val (title, description) = when (stage) {
+                EnrollmentStage.TAP -> R.string.tap_card_title to R.string.tap_card_hint
+                EnrollmentStage.READING -> R.string.read_card_title to R.string.read_card_hint
+                EnrollmentStage.READ_ERROR -> R.string.read_error_title to R.string.read_error_hint
+                EnrollmentStage.CHECKING -> R.string.check_issuer_title to R.string.check_issuer_hint
+                EnrollmentStage.ISSUING -> R.string.issue_pass_title to R.string.issue_pass_hint
+                EnrollmentStage.TIMEOUT -> R.string.issuer_timeout_title to R.string.issuer_timeout_hint
+                EnrollmentStage.REJECTED -> R.string.issuer_rejected_title to R.string.issuer_rejected_hint
+                EnrollmentStage.ISSUED -> R.string.issued_title to R.string.issued_hint
+            }
+            append(heading(title, 22).apply {
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            })
+            append(text(getString(description), 15, muted), 7)
+            if (stage.delay > 0) {
+                append(ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    isIndeterminate = true
+                    indeterminateTintList = ColorStateList.valueOf(brand)
+                }, 15, height = 5)
+            }
+        }, 14)
+        when (stage) {
+            EnrollmentStage.TAP -> {
+                append(button(R.string.simulate_card_tap) {
+                    showEnrollmentStage(EnrollmentStage.READING)
+                }, 18)
+                append(button(R.string.demo_outcome, ButtonStyle.OUTLINE) {
+                    chooseDemoOutcome()
+                }.apply { text = getString(R.string.demo_outcome, getString(demoOutcome.label)) }, 8)
+            }
+            EnrollmentStage.READ_ERROR -> append(button(R.string.retry_card_tap) {
+                showEnrollmentStage(EnrollmentStage.TAP)
+            }, 18)
+            EnrollmentStage.TIMEOUT -> append(button(R.string.retry_issuance) {
+                showEnrollmentStage(EnrollmentStage.CHECKING)
+            }, 18)
+            EnrollmentStage.REJECTED -> append(button(R.string.choose_another_card) {
+                leaveEnrollment()
+            }, 18)
+            EnrollmentStage.ISSUED -> append(button(R.string.back_to_wallet) {
+                leaveEnrollment()
+            }, 18)
+            else -> append(button(R.string.cancel, ButtonStyle.OUTLINE) { leaveEnrollment() }, 18)
+        }
+    }
+
+    private fun LinearLayout.enrollmentSteps(current: Int) {
+        append(row().apply {
+            val labels = listOf(R.string.step_tap_card, R.string.step_verify, R.string.step_issue)
+            labels.forEachIndexed { index, label ->
+                val highlighted = index == current
+                val item = text(getString(label), 13, if (highlighted) Color.WHITE else muted,
+                    bold = highlighted).apply {
+                    gravity = Gravity.CENTER
+                    isSelected = highlighted
+                    setPadding(dp(5), dp(8), dp(5), dp(8))
+                    background = shape(if (highlighted) brand else quiet, 13)
+                }
+                addView(item, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                    if (index > 0) marginStart = dp(7)
+                })
+            }
+        }, 21)
+    }
+
+    private fun chooseDemoOutcome() {
+        val outcomes = DemoOutcome.values()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.demo_outcome_title)
+            .setSingleChoiceItems(outcomes.map { getString(it.label) }.toTypedArray(), demoOutcome.ordinal) {
+                    dialog, index ->
+                demoOutcome = outcomes[index]
+                dialog.dismiss()
+                render()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun LinearLayout.details(pass: WalletPass) {
