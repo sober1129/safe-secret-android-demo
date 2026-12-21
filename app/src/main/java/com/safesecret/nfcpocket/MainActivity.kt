@@ -252,22 +252,31 @@ class MainActivity : Activity() {
             addView(body)
         }
         shell.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        if (page == Page.REVIEW) {
-            val type = checkNotNull(selection)
-            shell.divider()
-            shell.append(column().apply {
-                setBackgroundColor(surface)
-                setPadding(dp(22), dp(12), dp(22), dp(16))
-                append(button(R.string.confirm_add) {
-                    openEnrollment(type, EnrollmentStage.CHECKING)
-                })
-            })
+        when {
+            page == Page.REVIEW -> shell.primaryFooter(R.string.confirm_add) {
+                openEnrollment(checkNotNull(selection), EnrollmentStage.CHECKING)
+            }
+            page == Page.ENROLL && enrollmentStage == EnrollmentStage.TAP ->
+                shell.primaryFooter(R.string.simulate_card_tap) {
+                    showEnrollmentStage(EnrollmentStage.READING)
+                }
+            page == Page.ENROLL && enrollmentStage == EnrollmentStage.ISSUED ->
+                shell.primaryFooter(R.string.back_to_wallet) { leaveEnrollment() }
         }
         if (page == Page.WALLET) attachNotice(shell)
         setContentView(shell)
         if (page == Page.WALLET && walletScroll != 0) {
             scroll.post { scroll.scrollTo(0, walletScroll) }
         }
+    }
+
+    private fun LinearLayout.primaryFooter(label: Int, action: () -> Unit) {
+        divider()
+        append(column().apply {
+            setBackgroundColor(surface)
+            setPadding(dp(22), dp(12), dp(22), dp(16))
+            append(button(label, action = action))
+        })
     }
 
     private fun LinearLayout.wallet() {
@@ -368,8 +377,7 @@ class MainActivity : Activity() {
             EnrollmentStage.CHECKING, EnrollmentStage.TIMEOUT, EnrollmentStage.REJECTED -> 1
             EnrollmentStage.ISSUING, EnrollmentStage.ISSUED -> 2
         }
-        enrollmentSteps(progress)
-        append(text(getString(R.string.enrollment_demo_notice), 14, muted), 14)
+        enrollmentSteps(progress, finished = stage == EnrollmentStage.ISSUED)
         if (stage == EnrollmentStage.ISSUED) {
             append(passCard(type, active = true), 20)
         } else {
@@ -377,6 +385,7 @@ class MainActivity : Activity() {
         }
         append(panel().apply {
             setPadding(dp(19), dp(19), dp(19), dp(19))
+            if (stage == EnrollmentStage.ISSUED) background = shape(successTint, 20)
             if (stage == EnrollmentStage.TAP) {
                 addView(ImageView(context).apply {
                     setImageResource(R.drawable.ic_enrollment_tap)
@@ -397,6 +406,10 @@ class MainActivity : Activity() {
                 EnrollmentStage.ISSUED -> R.string.issued_title to R.string.issued_hint
             }
             append(heading(title, 22).apply {
+                if (stage == EnrollmentStage.ISSUED) {
+                    setTextColor(success)
+                    text = getString(R.string.enrollment_step_complete, getString(title))
+                }
                 accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             })
             append(text(getString(description), 15, muted), 7)
@@ -409,12 +422,12 @@ class MainActivity : Activity() {
         }, 14)
         when (stage) {
             EnrollmentStage.TAP -> {
-                append(button(R.string.simulate_card_tap) {
-                    showEnrollmentStage(EnrollmentStage.READING)
-                }, 18)
-                append(button(R.string.demo_outcome, ButtonStyle.OUTLINE) {
-                    chooseDemoOutcome()
-                }.apply { text = getString(R.string.demo_outcome, getString(demoOutcome.label)) }, 8)
+                append(text(getString(R.string.enrollment_demo_notice), 13, muted), 14)
+                if (BuildConfig.DEBUG && intent.getBooleanExtra("show_enrollment_debug", false)) {
+                    append(button(R.string.demo_outcome, ButtonStyle.OUTLINE) {
+                        chooseDemoOutcome()
+                    }.apply { text = getString(R.string.demo_outcome, getString(demoOutcome.label)) }, 8)
+                }
             }
             EnrollmentStage.READ_ERROR -> append(button(R.string.retry_card_tap) {
                 showEnrollmentStage(EnrollmentStage.TAP)
@@ -425,24 +438,34 @@ class MainActivity : Activity() {
             EnrollmentStage.REJECTED -> append(button(R.string.choose_another_card) {
                 leaveEnrollment()
             }, 18)
-            EnrollmentStage.ISSUED -> append(button(R.string.back_to_wallet) {
-                leaveEnrollment()
-            }, 18)
+            EnrollmentStage.ISSUED -> Unit
             else -> append(button(R.string.cancel, ButtonStyle.OUTLINE) { leaveEnrollment() }, 18)
         }
     }
 
-    private fun LinearLayout.enrollmentSteps(current: Int) {
+    private fun LinearLayout.enrollmentSteps(current: Int, finished: Boolean = false) {
         append(row().apply {
             val labels = listOf(R.string.step_tap_card, R.string.step_verify, R.string.step_issue)
             labels.forEachIndexed { index, label ->
-                val highlighted = index == current
-                val item = text(getString(label), 13, if (highlighted) Color.WHITE else muted,
-                    bold = highlighted).apply {
+                val completed = finished || index < current
+                val highlighted = !finished && index == current
+                val caption = if (completed) getString(R.string.enrollment_step_complete, getString(label))
+                    else getString(label)
+                val color = when {
+                    highlighted -> Color.WHITE
+                    completed -> success
+                    else -> muted
+                }
+                val fill = when {
+                    highlighted -> brand
+                    completed -> successTint
+                    else -> quiet
+                }
+                val item = text(caption, 13, color, bold = highlighted || completed).apply {
                     gravity = Gravity.CENTER
                     isSelected = highlighted
                     setPadding(dp(5), dp(8), dp(5), dp(8))
-                    background = shape(if (highlighted) brand else quiet, 13)
+                    background = shape(fill, 13)
                 }
                 addView(item, LinearLayout.LayoutParams(0, -2, 1f).apply {
                     if (index > 0) marginStart = dp(7)

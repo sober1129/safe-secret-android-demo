@@ -59,7 +59,8 @@
     <string name="step_tap_card">贴卡</string>
     <string name="step_verify">核验</string>
     <string name="step_issue">发放</string>
-    <string name="enrollment_demo_notice">演示模式 · 贴卡、发卡方核验与发放均使用本地样例。</string>
+    <string name="enrollment_demo_notice">使用样例卡演示贴卡和发放。</string>
+    <string name="enrollment_step_complete">✓ %1$s</string>
     <string name="tap_card_title">把实体卡贴近手机背面</string>
     <string name="tap_card_hint">保持卡片不动，等待读取。可点下方按钮体验贴卡。</string>
     <string name="simulate_card_tap">模拟贴卡</string>
